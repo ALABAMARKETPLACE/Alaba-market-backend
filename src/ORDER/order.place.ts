@@ -51,6 +51,9 @@ const appLog = createStructuredLogger("order_place");
 type CreateOrderOptions = {
   skipDeliveryTokenVerification?: boolean;
   verifiedChargesData?: any;
+  // Set when the gateway has already confirmed the money and the caller can
+  // retry (webhook, reconciliation).
+  paymentConfirmed?: boolean;
 };
 
 @Injectable()
@@ -186,6 +189,14 @@ export class OrderPlaceService {
       if (this.shouldInitializeHostedCheckout(data, options)) {
         if (err instanceof HttpException) throw err;
         throw new InternalServerErrorException(getErrorMessage(err));
+      }
+
+      // A database or other unexpected error is likely to pass. Recording a
+      // "failed" order here would tell the caller the payment was handled and
+      // stop the retry. Business errors (e.g. out of stock) won't fix
+      // themselves, so they still get a failed order for an admin to act on.
+      if (options.paymentConfirmed && !(err instanceof HttpException)) {
+        throw err;
       }
 
       try {
