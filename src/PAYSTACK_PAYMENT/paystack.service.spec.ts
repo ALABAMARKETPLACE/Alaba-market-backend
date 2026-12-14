@@ -913,6 +913,76 @@ describe("PaystackService", () => {
     expect(existingEvent.update).not.toHaveBeenCalled();
   });
 
+  const userCheckoutRow = () => {
+    const row: any = {
+      reference: "alaba_retry",
+      user_id: 4625,
+      status: "ready_for_webhook",
+      order_ids: [],
+      payload: {
+        order_payload: { cart: [], payment: {}, address: { id: 12 } },
+        verified_delivery: { data: { amount: 50, addressId: 12 } },
+      },
+      update: jest.fn(async (updates: any) => Object.assign(row, updates)),
+    };
+    return row;
+  };
+
+  const chargeSuccess = {
+    event: "charge.success",
+    data: { reference: "alaba_retry", status: "success", amount: 150000 },
+  };
+
+  const sign = (body: string) =>
+    crypto.createHmac("sha512", "sk_test_123456").update(body).digest("hex");
+
+  it("fails the webhook when a paid order cannot be saved", async () => {
+    const { service, userCheckoutRepository, orderPlaceService } =
+      createService();
+    const row = userCheckoutRow();
+    userCheckoutRepository.findOne.mockResolvedValue(row);
+    jest.spyOn(OrderPayments, "findAll").mockResolvedValue([] as any);
+    orderPlaceService.create.mockRejectedValue(
+      new Error("out of shared memory") as never,
+    );
+    const body = JSON.stringify(chargeSuccess);
+
+    await expect(
+      service.processWebhook(chargeSuccess as any, sign(body), body),
+    ).rejects.toThrow("out of shared memory");
+
+    expect(row.status).toBe("failed");
+    expect(orderPlaceService.create).toHaveBeenCalledWith(
+      4625,
+      expect.anything(),
+      expect.objectContaining({ paymentConfirmed: true }),
+    );
+  });
+
+  it("does not create a second order when the reference already has one", async () => {
+    const { service, userCheckoutRepository, orderPlaceService } =
+      createService();
+    const row = userCheckoutRow();
+    userCheckoutRepository.findOne.mockResolvedValue(row);
+    jest
+      .spyOn(OrderPayments, "findAll")
+      .mockResolvedValue([{ orderId: 90 }] as any);
+    (OrderPayments as any).sequelize = {
+      transaction: jest.fn(async () => undefined),
+    };
+    const body = JSON.stringify(chargeSuccess);
+
+    try {
+      await service.processWebhook(chargeSuccess as any, sign(body), body);
+    } finally {
+      (OrderPayments as any).sequelize = undefined;
+    }
+
+    expect(orderPlaceService.create).not.toHaveBeenCalled();
+    expect(row.status).toBe("completed");
+    expect(row.order_ids).toEqual([90]);
+  });
+
   it("reconciles all orders sharing one Paystack reference", async () => {
     const { service } = createService();
     process.env.NODE_ENV = "development";

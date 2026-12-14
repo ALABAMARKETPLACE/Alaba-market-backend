@@ -2008,6 +2008,7 @@ export class PaystackService {
     await this.orderPlaceService.create(Number(orderLog.userId), payload, {
       skipDeliveryTokenVerification: true,
       verifiedChargesData,
+      paymentConfirmed: true,
     });
   }
 
@@ -2057,6 +2058,7 @@ export class PaystackService {
     await this.orderPlaceService.create(Number(paymentLog.userId), payload, {
       skipDeliveryTokenVerification: true,
       verifiedChargesData,
+      paymentConfirmed: true,
     });
   }
 
@@ -2794,6 +2796,26 @@ export class PaystackService {
       return this.normalizeOrderIds(userCheckout.order_ids);
     }
 
+    // A retried webhook must not duplicate an order that was created for this
+    // reference in the meantime.
+    const existingPayments = await OrderPayments.findAll({
+      where: { ref: reference },
+    });
+    if (existingPayments.length > 0) {
+      const existingOrderIds = this.normalizeOrderIds(
+        existingPayments.map((payment) => payment.orderId),
+      );
+      await userCheckout.update({
+        payment_status: "success",
+        status: "completed",
+        processed_at: new Date(),
+        order_ids: existingOrderIds,
+        webhook_payload: paymentData,
+        error: null,
+      });
+      return existingOrderIds;
+    }
+
     await userCheckout.update({
       payment_status: "success",
       status: "processing",
@@ -2812,6 +2834,7 @@ export class PaystackService {
         {
           skipDeliveryTokenVerification: true,
           verifiedChargesData: storedPayload.verified_delivery,
+          paymentConfirmed: true,
         },
       );
       const orders = Array.isArray(result?.data) ? result.data : [];
