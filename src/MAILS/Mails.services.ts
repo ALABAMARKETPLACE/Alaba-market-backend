@@ -17,6 +17,10 @@ import { DataResponseDto } from "../shared/dto/data-response-dto";
 import { SendTestMailDto } from "./dto/send-test-mail.dto";
 import { MailLog } from "./mail-log.entity";
 import { GetMailLogsDto } from "./dto/get-mail-logs.dto";
+import {
+  isMicrosoftGraphConfigured,
+  MicrosoftGraphSender,
+} from "./microsoft-graph.sender";
 // import { DataResponseDto } from "../shared/dto/data-response-dto";
 
 type MailAttachment = {
@@ -34,7 +38,12 @@ type MailPayload = {
   context?: string;
 };
 
-type MailProvider = "smtp" | "mailgun" | "mailtrap" | "mailtrap_api";
+type MailProvider =
+  | "smtp"
+  | "mailgun"
+  | "mailtrap"
+  | "mailtrap_api"
+  | "microsoft";
 
 @Injectable()
 export class MailService {
@@ -52,6 +61,7 @@ export class MailService {
   private getConfiguredProvider(): MailProvider {
     const provider = process.env.MAIL_PROVIDER?.trim().toLowerCase();
 
+    if (provider === "microsoft") return "microsoft";
     if (provider === "mailgun") return "mailgun";
     if (provider === "mailtrap") return "mailtrap";
     if (provider === "mailtrap_api" || provider === "mailtrap-api") {
@@ -70,6 +80,7 @@ export class MailService {
     const provider = value?.trim().toLowerCase();
 
     if (!provider) return null;
+    if (provider === "microsoft") return "microsoft";
     if (provider === "mailgun") return "mailgun";
     if (provider === "mailtrap") return "mailtrap";
     if (provider === "mailtrap_api" || provider === "mailtrap-api") {
@@ -104,6 +115,10 @@ export class MailService {
   }
 
   private isProviderAvailable(provider: MailProvider): boolean {
+    if (provider === "microsoft") {
+      return isMicrosoftGraphConfigured();
+    }
+
     if (provider === "mailtrap_api") {
       return !!process.env.MAILTRAP_API_TOKEN;
     }
@@ -279,7 +294,16 @@ export class MailService {
     await client.send(payload);
   }
 
+  private readonly microsoftSender = new MicrosoftGraphSender();
+
   private async sendWithProvider(provider: MailProvider, data: MailPayload) {
+    if (provider === "microsoft") {
+      return this.microsoftSender.send({
+        ...data,
+        to: this.normalizeRecipients(data.to),
+      });
+    }
+
     if (provider === "mailgun") {
       return this.sendWithMailgun(data);
     }
