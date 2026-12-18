@@ -567,6 +567,7 @@ export class PaystackController {
   }
 
   @Post("refund")
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)

@@ -21,6 +21,8 @@ import { PageOptionsDto } from "../shared/dto/pageOptions.dto";
 import { ApiPaginatedResponse } from "../shared/decorator/dto-paginated.decorator";
 import { NotificationsModal } from "./notification.entity";
 import { ApiDataObjectResponse } from "../shared/decorator/dto-dataObject.decorator";
+import { Roles } from "../shared/decorator/roles.decorator";
+import { Role } from "../shared/enum/role.enum";
 
 @Controller("notifications")
 @ApiTags("notifications")
@@ -31,6 +33,8 @@ export class NotificationsController {
   @ApiDataObjectResponse(NotificationsModal)
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiParam({ name: "token", required: true })
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Get("test/:token")
   Test(@Param("token") token: string) {
     return this.notificationService.Test(token);

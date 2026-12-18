@@ -51,6 +51,7 @@ export class EnquiryController {
     return this.EnquiryService.create(createEnquiryDto);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Put("update/:id")
   @ApiCreatedResponse({ type: [Enquiry] })
@@ -62,6 +63,7 @@ export class EnquiryController {
     return this.EnquiryService.update(id, createEnquiryDto);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Patch("patch/:id")
   @ApiCreatedResponse({ type: [Enquiry] })
@@ -73,6 +75,7 @@ export class EnquiryController {
     return this.EnquiryService.patch(id, createEnquiryDto);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Delete("delete/:id")
   @ApiCreatedResponse({ type: [Enquiry] })

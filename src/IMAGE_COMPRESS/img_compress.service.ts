@@ -10,6 +10,7 @@ import sharp from "sharp";
 // import { createCanvas } from "canvas";
 // import { pdfToPng } from "pdf-to-png-converter";
 import { PDFDocument } from "pdf-lib";
+import { randomUUID } from "crypto";
 
 const appLog = createStructuredLogger("img_compress_service");
 
@@ -91,7 +92,11 @@ export class ImgcompressService {
 
       const params = {
         Bucket: bucketName,
-        Key: `${dirName}/${timestamp}_${file.originalname}`, // ✅ Add timestamp to avoid duplicates
+        // The name comes from the uploader: keep it out of other folders, and
+        // make it unique so nobody can overwrite an existing file.
+        Key: `${dirName}/${timestamp}_${randomUUID().slice(0, 8)}_${file.originalname
+          .replace(/[^A-Za-z0-9._-]/g, "_")
+          .slice(-100)}`,
         Body: file.buffer,
         ContentType: file.mimetype,
       };

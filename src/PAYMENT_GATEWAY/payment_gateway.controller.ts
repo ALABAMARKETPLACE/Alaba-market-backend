@@ -14,6 +14,8 @@ import { CreateOrderType } from "./dto/createOrder.dto";
 import { GetOrderDetails } from "./dto/getOrderDetails.dto";
 import { PaymentGateWayService } from "./payment_gateway.service";
 import { CreateRefundDto } from "./dto/refund.dto";
+import { Roles } from "../shared/decorator/roles.decorator";
+import { Role } from "../shared/enum/role.enum";
 
 @Controller("payment_gateway")
 @ApiTags("payment_gateway")
@@ -44,6 +46,8 @@ export class PaymentGatewayController {
     return this.paymentGatewayService.orderDetails(data);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Post("refund")
   @ApiOkResponse({ description: "Refund processed successfully" })
   refund(@Body() data: CreateRefundDto): Promise<any> {

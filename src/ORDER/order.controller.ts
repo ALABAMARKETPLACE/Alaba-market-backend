@@ -48,6 +48,7 @@ import { RRole } from "../shared/decorator/role_decorator";
 import { Public } from "../shared/decorator/optional.decorator";
 import { CreateGuestOrderDto } from "./dto/create-guest-order.dto";
 import { GetGuestOrdersDto } from "./dto/get-guest-orders.dto";
+import { assertStoreOwnsOrder } from "../shared/helpers/ownership";
 
 const appLog = createStructuredLogger("order_controller");
 
@@ -224,10 +225,12 @@ export class OrderController {
   })
   @HttpCode(201)
   @ApiBearerAuth()
-  updateGuestStatus(
+  async updateGuestStatus(
     @Param("id", ParseIntPipe) id: number,
-    @Body() create: UpdateOrderStatus
+    @Body() create: UpdateOrderStatus,
+    @Req() req: any
   ): Promise<DataResponseDto> {
+    await assertStoreOwnsOrder(req.user, id);
     return this.guestOrderService.updateGuestOrder(id, create);
   }
 
@@ -496,10 +499,12 @@ export class OrderController {
   })
   @HttpCode(201)
   @ApiBearerAuth()
-  updateStatus(
+  async updateStatus(
     @Param("id", ParseIntPipe) id: number,
-    @Body() create: UpdateOrderStatus
+    @Body() create: UpdateOrderStatus,
+    @Req() req: any
   ): Promise<DataResponseDto> {
+    await assertStoreOwnsOrder(req.user, id);
     return this.orderService.updateOrder(id, create).catch((err) => {
       if (
         err instanceof HttpException &&
@@ -519,10 +524,12 @@ export class OrderController {
   @ApiParam({ name: "id", required: true })
   @HttpCode(200)
   @ApiBearerAuth()
-  updatePayment(
+  async updatePayment(
     @Param("id", ParseIntPipe) orderId: number,
-    @StoreId() storeId: number
+    @StoreId() storeId: number,
+    @Req() req: any
   ): Promise<DataResponseDto> {
+    await assertStoreOwnsOrder(req.user, orderId);
     return this.orderService.completePayment(storeId, orderId);
   }
 

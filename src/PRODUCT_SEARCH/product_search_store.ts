@@ -11,6 +11,7 @@ import { ProductSearchStoreDto } from "./dto/product_search_store.dto";
 import { Store } from "../STORE/store.entity";
 import { getErrorMessage } from "../shared/helpers/errormessage";
 import { ProductAttributes } from "./attributes";
+import { byRank, matching, ProductSearchIndex } from "./product-search-index";
 import { SubCategory } from "../SUB_CATEGORY/sub_category.entity";
 import { ProductSearchByCategory, ProductSearchItemByCategory } from "./dto/product_search_getall.dto";
 import { DataResponseDto } from "../shared/dto/data-response-dto";
@@ -20,7 +21,7 @@ const appLog = createStructuredLogger("product_search_store");
 @Injectable()
 export class ProductSearchStoreService extends ProductAttributes {
   constructor(
-    @Inject("Slugify") private readonly slugify: (slug: string) => string,
+    private readonly searchIndex: ProductSearchIndex,
     @Inject("SettingsRepository")
     private readonly settingsRepository: typeof Settings
   ) {
@@ -31,19 +32,17 @@ export class ProductSearchStoreService extends ProductAttributes {
       pageOptions;
     const skip = (page - 1) * take;
     try {
+      const found = query ? await this.searchIndex.search(query) : null;
+      const sortedByUser = order === "DESC" || price === "ASC" || price === "DESC";
       const { rows, count } = await Products.findAndCountAll({
         where: {
           status: true,
-          ...(query && {
-            slug: {
-              [Op.like]: `%${this.slugify(query)}%`,
-            },
-          }),
+          ...(found && matching(sortedByUser ? found.strongIds : found.ids)),
           ...(category && { category }),
           ...(subCategory && { subCategory }),
         },
         attributes: [...this.productAttributes],
-        order: this.productOrder(order, price),
+        order: found && !sortedByUser ? [byRank(found.ids)] : this.productOrder(order, price),
         distinct: true,
         limit: take,
         offset: skip,
@@ -61,6 +60,7 @@ export class ProductSearchStoreService extends ProductAttributes {
     try {
       const { page, take, order, price, query, productLimit } = pageOptions;
       const skip = (page - 1) * take;
+      const found = query ? await this.searchIndex.search(query) : null;
       const { rows, count } = await SubCategory.findAndCountAll({
         where: {
           [Op.and]: [
@@ -91,7 +91,7 @@ export class ProductSearchStoreService extends ProductAttributes {
               store_id: Sequelize.literal(
                 `"store_id" = (SELECT "id" FROM "STORE" WHERE "slug" = :slug2 )`
               ),
-              ...(query && { slug: { [Op.like]: `%${this.slugify(query)}%` } }),
+              ...(found && matching(found.ids)),
             },
           },
         ],
@@ -155,6 +155,7 @@ export class ProductSearchStoreService extends ProductAttributes {
       });
       const plainStore = store?.get({ plain: true });
       if (!store) throw new NotFoundException();
+      const found = query ? await this.searchIndex.search(query) : null;
       const { rows,count } = await Products.findAndCountAll({
         where: {
           status: true,
@@ -162,7 +163,7 @@ export class ProductSearchStoreService extends ProductAttributes {
             `"store_id" = (SELECT "id" FROM "STORE" WHERE "slug" = :slug )`
           ),
           category: category,
-          ...(query && { slug: { [Op.like]: `%${this.slugify(query)}%` } }),
+          ...(found && matching(found.ids)),
         },
         limit: take,
         offset: skip,

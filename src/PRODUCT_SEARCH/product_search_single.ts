@@ -10,6 +10,7 @@ import { getErrorMessage } from "../shared/helpers/errormessage";
 import { ProductSearchSingleDto } from "./dto/productSearchSingle.dto";
 import { Store } from "../STORE/store.entity";
 import { ProductAttributes } from "./attributes";
+import { byRank, matching, ProductSearchIndex } from "./product-search-index";
 import { DataResponseDto } from "../shared/dto/data-response-dto";
 import { ProductVariant } from "../PRODUCT_VARIANTS/productvariant.entity";
 import { BoostRequest } from "../BOOST_REQUESTS/boost-request.entity";
@@ -18,7 +19,7 @@ const appLog = createStructuredLogger("product_search_single");
 @Injectable()
 export class ProductSearchServiceSingle extends ProductAttributes {
   constructor(
-    @Inject("Slugify") private readonly slugify: (slug: string) => string
+    private readonly searchIndex: ProductSearchIndex
   ) {
     super();
   }
@@ -129,33 +130,41 @@ export class ProductSearchServiceSingle extends ProductAttributes {
       const commonProductWhere: any = {
         ...(storeId ? {} : { status: true }),
 
-        ...(query && {
-          [Op.or]: [
-            { slug: { [Op.like]: `%${this.slugify(query)}%` } },
-            ...(storeId ? [{ bar_code: { [Op.eq]: query } }] : []),
-          ],
-        }),
-
         ...(category && { category }),
         ...(subCategory && { subCategory }),
         ...(storeId && { store_id: storeId }),
-        ...(exclude && { _id: { [Op.notIn]: [exclude] } }),
         ...((instock || status === "instock") && { unit: { [Op.gt]: 0 } }),
         ...(status === "out_of_stock" && { unit: 0 }),
         ...(status === "active" && { status: true }),
         ...(status === "inactive" && { status: false }),
       };
 
+      // Best matches first, unless the shopper chose another order.
+      const found = query ? await this.searchIndex.search(query) : null;
+      const sortedByUser =
+        tag === "top" || tag === "recent" || order === "DESC" || price === "ASC" || price === "DESC";
+      // When sorting by price or date, loosely related products would get in the way.
+      const matchedIds = found && (sortedByUser ? found.strongIds : found.ids);
+      const idConditions = (notIn: number[]) => [
+        ...(matchedIds ? [matching(matchedIds)] : []),
+        ...(exclude ? [{ _id: { [Op.notIn]: [exclude] } }] : []),
+        ...(notIn.length ? [{ _id: { [Op.notIn]: notIn } }] : []),
+      ];
+      // Only close matches may jump the queue.
+      const boostCandidates = found
+        ? boostedProductIds.filter((id) => found.strongIds.includes(Number(id)))
+        : boostedProductIds;
+
       /* ============================
       * FETCH BOOSTED PRODUCTS
       * ============================ */
       let boostedProducts: Products[] = [];
 
-      if (boostedProductIds.length > 0) {
+      if (boostCandidates.length > 0) {
         boostedProducts = await Products.findAll({
           where: {
             ...commonProductWhere,
-            _id: { [Op.in]: boostedProductIds },
+            [Op.and]: [...idConditions([]), matching(boostCandidates)],
           },
           attributes: [...this.productAttributes],
           include: [
@@ -212,17 +221,15 @@ export class ProductSearchServiceSingle extends ProductAttributes {
         const { rows, count } = await Products.findAndCountAll({
           where: {
             ...commonProductWhere,
-            ...(boostedProductIds.length > 0 && {
-              _id: { [Op.notIn]: boostedProductIds },
-            }),
+            [Op.and]: idConditions(boostedProducts.map((product) => product._id)),
           },
           limit: regularProductsNeeded,
           offset: regularProductsSkip,
-          order: this.productOrder(
-            order ?? null,
-            price ?? null,
-            tag ?? null
-          ),
+          order:
+            found && !sortedByUser
+              ? [byRank(found.ids)]
+              : this.productOrder(order ?? null, price ?? null, tag ?? null),
+          distinct: true,
           attributes: [...this.productAttributes],
           include: [
             {

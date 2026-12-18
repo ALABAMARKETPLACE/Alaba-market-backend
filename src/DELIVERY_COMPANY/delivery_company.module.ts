@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { DeliveryCompanyController } from "./delivery_company.controller";
 import { DeliveryCompanyService } from "./delivery_company.service";
+import { DeliveryAccessService } from "./delivery-access.service";
 import { DeliveryCompanyProvider } from "./delivery_company.provider";
 import { DatabaseModule } from "../database/database.module";
 import { UserProviders } from "../USERS/user.provider";
@@ -13,6 +14,7 @@ import { ImgcompressModule } from "../IMAGE_COMPRESS/img_compress.module";
   controllers: [DeliveryCompanyController],
   providers: [
     DeliveryCompanyService,
+    DeliveryAccessService,
     ...DeliveryCompanyProvider,
     ...UserProviders,
     ...BcryptProvider,

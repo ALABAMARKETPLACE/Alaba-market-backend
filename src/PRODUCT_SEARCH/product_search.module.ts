@@ -6,6 +6,7 @@ import { ProductsModule } from "../PRODUCTS/products.module";
 import { StoreModule } from "../STORE/store.module";
 import { FeaturedProductsModule } from "../FEATURED_PRODUCTS/featured-products.module";
 import { ProductSearchServiceMulti } from "./product_search_multi";
+import { ProductSearchIndex } from "./product-search-index";
 import { ProductSearchServiceSingle } from "./product_search_single";
 import { ProductServiceMain } from "./product_service_main";
 import { ProductSearchStoreService } from "./product_search_store";
@@ -23,6 +24,7 @@ import { SettingsProvider } from "../SETTINGS/settings.provider";
   ],
   controllers: [ProductSearchController],
   providers: [
+    ProductSearchIndex,
     ProductSearchServiceMulti,
     ProductSearchServiceSingle,
     ProductServiceMain,

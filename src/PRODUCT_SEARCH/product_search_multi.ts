@@ -1,5 +1,4 @@
 import {
-  Inject,
   Injectable,
   InternalServerErrorException,
 } from "@nestjs/common";
@@ -9,13 +8,14 @@ import { Op, Sequelize } from "sequelize";
 import { Products } from "../PRODUCTS/products.entity";
 import { getErrorMessage } from "../shared/helpers/errormessage";
 import { ProductAttributes } from "./attributes";
+import { byRank, matching, ProductSearchIndex } from "./product-search-index";
 import { DataResponseDto } from "../shared/dto/data-response-dto";
 import { ProductVariant } from "../PRODUCT_VARIANTS/productvariant.entity";
 
 @Injectable()
 export class ProductSearchServiceMulti extends ProductAttributes {
   constructor(
-    @Inject("Slugify") private readonly slugify: (slug: string) => string
+    private readonly searchIndex: ProductSearchIndex
   ) {
     super();
   }
@@ -41,6 +41,7 @@ export class ProductSearchServiceMulti extends ProductAttributes {
     } = pageOptions;
     const skip = (page - 1) * take;
     try {
+      const found = query ? await this.searchIndex.search(query) : null;
       //==============================================================================default
       if (defaultStore === true && lattitude && longitude && radius) {
         //to check if any stores are available in user's location
@@ -80,10 +81,8 @@ export class ProductSearchServiceMulti extends ProductAttributes {
                   WHERE "PRODUCTS"."store_id" = "Store"."id"
                     AND "PRODUCTS"."status" = true
                     ${
-                      query
-                        ? `AND ("PRODUCTS"."slug" LIKE '%${this.slugify(
-                            query
-                          )}%')`
+                      found
+                        ? `AND ("PRODUCTS"."_id" IN (${found.ids.join(",") || "0"}))`
                         : ""
                     }
                     ${
@@ -111,10 +110,13 @@ export class ProductSearchServiceMulti extends ProductAttributes {
             required: true,
             separate: true,
             limit: productLimit,
-            order: this.productOrder(order, price, tag),
+            order:
+              found && !tag && order !== "DESC" && price !== "ASC" && price !== "DESC"
+                ? [byRank(found.ids)]
+                : this.productOrder(order, price, tag),
             where: {
               status: true,
-              ...(query && { slug: { [Op.like]: `%${this.slugify(query)}%` } }),
+              ...(found && matching(found.ids)),
               ...(category && { category }),
               ...(subCategory && { subCategory }),
             },

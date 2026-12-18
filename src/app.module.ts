@@ -1,7 +1,8 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { ClientThrottlerGuard } from "./shared/guards/client-throttler.guard";
 import { SharedModule } from "./shared/shared.module";
 
 import { UserModule } from "./USERS/user.module";
@@ -86,7 +87,7 @@ import { LoggingModule } from "./shared/logger/logging.module";
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
-        limit: 100,
+        limit: 300,
       },
     ]),
     FirebaseModule,
@@ -169,7 +170,7 @@ import { LoggingModule } from "./shared/logger/logging.module";
   providers: [
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: ClientThrottlerGuard,
     },
   ],
 })

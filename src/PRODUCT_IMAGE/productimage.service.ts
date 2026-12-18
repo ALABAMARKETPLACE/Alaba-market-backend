@@ -80,7 +80,7 @@ export class ProductImageService {
   ) {
     try {
       const newImg = await this.addNewImages(pId, newImages, transaction);
-      const removeImg = await this.removeImages(imgtoRemove, transaction);
+      const removeImg = await this.removeImages(pId, imgtoRemove, transaction);
       return { newImg, removeImg };
     } catch (err) {
       throw new Error("Unable to add or Remove Image@@");
@@ -118,7 +118,11 @@ export class ProductImageService {
       throw new Error("Failed to Add Product Image@@");
     }
   }
-  async removeImages(removeImages: UpdateProductImageDto[], t: Transaction) {
+  async removeImages(
+    pId: number,
+    removeImages: UpdateProductImageDto[],
+    t: Transaction
+  ) {
     const images = [];
     try {
       if (Array.isArray(removeImages)) {
@@ -132,6 +136,7 @@ export class ProductImageService {
             const removed = await this.ProductImageRepository.destroy({
               where: {
                 id: img.id,
+                productId: pId,
               },
               transaction: t,
             });
