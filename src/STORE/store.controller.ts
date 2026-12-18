@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
   Req,
+  ForbiddenException,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -140,15 +141,19 @@ export class StoreController {
     return this.storeService.findAll(pageOpt, type);
   }
 
-  @Roles(Role.Seller)
+  @Roles(Role.Seller, Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Get("dashboard/:id")
   @ApiBearerAuth()
   @ApiOkResponse({ type: [StoreDto] })
   @HttpCode(200)
   getDashboardInfo(
-    @Param("id", new ParseIntPipe()) id: number
+    @Param("id", new ParseIntPipe()) id: number,
+    @Req() req: any
   ): Promise<DataResponseDto> {
+    if (!isAdmin(req.user) && Number(req.user?.storeId) !== id) {
+      throw new ForbiddenException("This belongs to another store.");
+    }
     return this.storeService.getSellerDashboardInfo(id);
   }
 

@@ -7,6 +7,7 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { ImgcompressService } from "./img_compress.service";
 import { ImageMimetypeValidationPipe } from "../shared/pipes/validate_img.pipe";
@@ -23,6 +24,7 @@ import { AuthGuard } from "../shared/guards/auth.guard";
 export class ImgcompressController {
   constructor(private readonly imgcompressService: ImgcompressService) {}
 
+  @Throttle({ default: { limit: 40, ttl: 60000 } })
   @Post("compress")
   @UseInterceptors(FileInterceptor("file"))
   async uploadFile(
@@ -36,6 +38,7 @@ export class ImgcompressController {
   }
 
   // Open to sign-up forms, so limited to images and PDFs.
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @Post("file")
   @UseInterceptors(FileInterceptor("file"))
   async uploadFileToS3(

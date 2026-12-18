@@ -2,6 +2,7 @@ import { AllowedFileTypePipe } from "../IMAGE_COMPRESS/file-type.pipe";
 import { ImgcompressController } from "../IMAGE_COMPRESS/img_compress.controller";
 import { withoutDeliveryCode } from "../DELIVERY_COMPANY/hide-delivery-code.interceptor";
 import { Order } from "../ORDER/order.entity";
+import { StoreController } from "../STORE/store.controller";
 import { StoreService } from "../STORE/store.service";
 import { AuthGuard } from "./guards/auth.guard";
 import { assertStoreOwnsOrder } from "./helpers/ownership";
@@ -24,6 +25,17 @@ describe("seller isolation", () => {
     await expect(
       assertStoreOwnsOrder({ roles: ["admin"] }, 5),
     ).resolves.toBeUndefined();
+  });
+
+  it("shows a seller their own dashboard only", async () => {
+    const context = { storeService: { getSellerDashboardInfo: jest.fn() } };
+    const view = async (id: number, user: object) =>
+      StoreController.prototype.getDashboardInfo.call(context, id, { user });
+
+    await view(10, seller);
+    await view(11, { roles: ["admin"] });
+    await expect(view(11, seller)).rejects.toThrow("another store");
+    expect(context.storeService.getSellerDashboardInfo).toHaveBeenCalledTimes(2);
   });
 
   const save = async (data: object, allowStatus?: boolean) => {
