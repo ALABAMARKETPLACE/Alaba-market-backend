@@ -211,7 +211,7 @@ export class SettlementsController {
   }
 
   //to update the settlement status
-  @Roles(Role.Seller)
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Put("update/:id")
   @ApiParam({ name: "id", required: true })
@@ -224,7 +224,7 @@ export class SettlementsController {
     return this.settlementsService.updatePaymentStatus(id);
   }
 
-  @Roles(Role.Admin, Role.Seller)
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Put("updateStatus/:id/:type")
   @ApiParam({ name: "id", required: true })

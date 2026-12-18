@@ -8,6 +8,7 @@ import {
   Put,
   Query,
   UseGuards,
+  Req,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -24,6 +25,7 @@ import { AuthGuard } from "../shared/guards/auth.guard";
 import { RefundRequestSearchPaginationDto } from "./dto/refund-request-search.dto";
 import { UpdateRefundRequestDto } from "./dto/update-refund-request.dto";
 import { RefundRequestService } from "./refund-request.service";
+import { assertStoreOwnsRefund } from "../shared/helpers/ownership";
 
 @Controller("refund_request")
 @ApiTags("refund_request")
@@ -93,10 +95,12 @@ export class RefundRequestController {
   @ApiOkResponse()
   @ApiParam({ name: "id", required: true })
   @HttpCode(200)
-  adminApprove(
+  async adminApprove(
     @Param("id", new ParseIntPipe()) id: number,
-    @Body() updateDto: UpdateRefundRequestDto
+    @Body() updateDto: UpdateRefundRequestDto,
+    @Req() req: any
   ): Promise<DataResponseDto> {
+    await assertStoreOwnsRefund(req.user, id);
     return this.refundRequestService.adminApprove(id, updateDto);
   }
 }

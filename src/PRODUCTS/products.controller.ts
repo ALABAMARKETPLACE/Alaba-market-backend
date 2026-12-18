@@ -44,6 +44,7 @@ import { ProductUploadService } from "./product_upload_services";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { UploadProductsDto } from "./dto/upload_products.dto";
 import { Response } from "express";
+import { assertStoreOwnsProductImage } from "../shared/helpers/ownership";
 
 const appLog = createStructuredLogger("products_controller");
 
@@ -309,10 +310,11 @@ export class ProductsController {
   @ApiBearerAuth()
   @ApiDataObjectResponse(ProductsDto)
   @HttpCode(200)
-  deleteImage(
-    @StoreId() storeId: number,
-    @Param("id", new ParseIntPipe()) id: number
+  async deleteImage(
+    @Param("id", new ParseIntPipe()) id: number,
+    @Req() req: any
   ): Promise<DataResponseDto> {
+    await assertStoreOwnsProductImage(req.user, id);
     return this.ProductsService.deleteImage(id);
   }
 

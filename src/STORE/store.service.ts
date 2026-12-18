@@ -713,35 +713,37 @@ export class StoreService {
     }
   }
 
-  async update(data: UpdateStoreDto, id: number) {
+  async update(data: UpdateStoreDto, id: number, allowStatus = false) {
     try {
       const store = await this.StoreRepository.findByPk<Store>(id, {});
       if (!store) {
         throw new NotFoundException();
       }
-      store.email = data.email;
-      store.business_location = String(data.business_location);
-      store.store_name = data.store_name;
-      store.logo_upload = data.logo_upload;
-      store.business_address = data.business_address;
-      store.first_name = data.first_name;
-      store.last_name = data.last_name;
-      store.lat = data.lat;
-      store.long = data.long;
-      store.business_types = data.business_types;
-      store.delivery_period = data.delivery_period;
-      store.delivery_period_minutes = data.delivery_period_minutes;
-      store.status = data?.status;
-      store.cover_image = data?.cover_image;
-      store.name = data?.name;
-      store.description = data?.description;
-      store.from = data?.from;
-      store.to = data?.to;
-      store.phone = data?.phone;
-      store.code = data?.code;
-      store.auto_approve_refund = data?.auto_approve_refund;
-      store.allow_refund = data?.allow_refund;
-      store.is_prind_available = data?.is_print_available;
+      // Only what was sent is changed.
+      if (data.email !== undefined) store.email = data.email;
+      if (data.business_location !== undefined) store.business_location = String(data.business_location);
+      if (data.store_name !== undefined) store.store_name = data.store_name;
+      if (data.logo_upload !== undefined) store.logo_upload = data.logo_upload;
+      if (data.business_address !== undefined) store.business_address = data.business_address;
+      if (data.first_name !== undefined) store.first_name = data.first_name;
+      if (data.last_name !== undefined) store.last_name = data.last_name;
+      if (data.lat !== undefined) store.lat = data.lat;
+      if (data.long !== undefined) store.long = data.long;
+      if (data.business_types !== undefined) store.business_types = data.business_types;
+      if (data.delivery_period !== undefined) store.delivery_period = data.delivery_period;
+      if (data.delivery_period_minutes !== undefined) store.delivery_period_minutes = data.delivery_period_minutes;
+      if (data.cover_image !== undefined) store.cover_image = data.cover_image;
+      if (data.name !== undefined) store.name = data.name;
+      if (data.description !== undefined) store.description = data.description;
+      if (data.from !== undefined) store.from = data.from;
+      if (data.to !== undefined) store.to = data.to;
+      if (data.phone !== undefined) store.phone = data.phone;
+      if (data.code !== undefined) store.code = data.code;
+      if (data.auto_approve_refund !== undefined) store.auto_approve_refund = data.auto_approve_refund;
+      if (data.allow_refund !== undefined) store.allow_refund = data.allow_refund;
+      if (data.is_print_available !== undefined) store.is_prind_available = data.is_print_available;
+      // Approval is an admin decision.
+      if (allowStatus && data.status !== undefined) store.status = data.status;
       const updated = await store.save();
       return new DataResponseDto(updated);
     } catch (err) {

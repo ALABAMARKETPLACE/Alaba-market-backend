@@ -3,6 +3,7 @@ import {
   Post,
   UploadedFile,
   UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
@@ -14,6 +15,8 @@ import {
   FileSizeValidationPipeHighQuality,
   VideoSizeValidationPipe,
 } from "../shared/pipes/file_size.pipe";
+import { AllowedFileTypePipe } from "./file-type.pipe";
+import { AuthGuard } from "../shared/guards/auth.guard";
 
 @Controller("img_compress")
 @ApiTags("img_compress")
@@ -24,22 +27,25 @@ export class ImgcompressController {
   @UseInterceptors(FileInterceptor("file"))
   async uploadFile(
     @UploadedFile(
-      // new ImageMimetypeValidationPipe(),
-      new FileSizeValidationPipe()
+      new FileSizeValidationPipe(),
+      new AllowedFileTypePipe()
     )
     file: Express.Multer.File
   ) {
     return await this.imgcompressService.imgCompressAndUpload(file);
   }
 
+  // Open to sign-up forms, so limited to images and PDFs.
   @Post("file")
   @UseInterceptors(FileInterceptor("file"))
   async uploadFileToS3(
-    @UploadedFile(new FileSizeValidationPipe()) file: Express.Multer.File
+    @UploadedFile(new FileSizeValidationPipe(), new AllowedFileTypePipe(true))
+    file: Express.Multer.File
   ) {
     return await this.imgcompressService.uploadToS3(file);
   }
 
+  @UseGuards(AuthGuard)
   @Post("file/both")
   @UseInterceptors(FilesInterceptor("file", 10)) // Allow up to 10 files, adjust as needed
   async uploadMultipleColorAndBWToS3(
@@ -49,6 +55,7 @@ export class ImgcompressController {
     return await this.imgcompressService.uploadMultipleColorAndBWToS3(files);
   }
 
+  @UseGuards(AuthGuard)
   @Post("video")
   @UseInterceptors(FileInterceptor("file"))
   async uploadVideoToS3(

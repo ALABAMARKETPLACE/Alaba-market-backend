@@ -70,8 +70,8 @@ export class OffersController {
     return this.offersService.getOne(id);
   }
 
-  // @Roles(Role.Admin)
-  // @UseGuards(AuthGuard)
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Post()
   @HttpCode(201)
   @ApiBearerAuth()

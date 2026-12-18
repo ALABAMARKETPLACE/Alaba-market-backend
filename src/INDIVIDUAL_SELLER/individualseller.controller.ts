@@ -50,6 +50,8 @@ export class IndividualSellerController {
     return this.individualsellerService.findWithPagination(pageOptions);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Get(":id")
   @ApiDataObjectResponse(IndividualSellerDto)
   @ApiParam({ name: "id", required: true })
@@ -68,6 +70,8 @@ export class IndividualSellerController {
     return this.individualsellerService.create(create);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Post("send_mail")
   @ApiCreatedResponse({ type: IndividualSellerDto })
   @HttpCode(200)
@@ -89,6 +93,8 @@ export class IndividualSellerController {
   //   return this.individualsellerService.update(id, update);
   // }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Put("status/:id")
   @ApiDataObjectResponse(IndividualSellerDto)
   @ApiParam({ name: "id", required: true })
@@ -100,6 +106,8 @@ export class IndividualSellerController {
     return this.individualsellerService.updateStatus(id, update);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Delete(":id")
   @ApiDataObjectResponse(IndividualSellerDto)
   @ApiParam({ name: "id", required: true })

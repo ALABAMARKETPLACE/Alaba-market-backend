@@ -29,6 +29,8 @@ import { PageOptionsInvoiceDto } from "./dto/searchInvoice.dto";
 @ApiTags("invoice")
 export class InvoiceController {
   constructor(private readonly InvoiceService: InvoiceService) {}
+  @Roles(Role.Seller, Role.Admin, Role.SuperAdmin)
+  @UseGuards(AuthGuard)
   @Post("create")
   @ApiDataObjectResponse(invoiceDto)
   @HttpCode(200)
@@ -80,6 +82,7 @@ export class InvoiceController {
     return this.InvoiceService.update(updateData, id);
   }
 
+  @Roles(Role.Admin, Role.SuperAdmin)
   @UseGuards(AuthGuard)
   @Delete(":id")
   @ApiDataObjectResponse(invoiceDto)

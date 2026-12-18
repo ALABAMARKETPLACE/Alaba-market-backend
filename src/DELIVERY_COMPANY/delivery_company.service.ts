@@ -893,9 +893,13 @@ export class DeliveryCompanyService {
   }
 
   // Get all orders (for delivery company to see all orders)
-  async getAllOrders(): Promise<any> {
+  // A company sees its own orders and the ones nobody has taken yet.
+  async getAllOrders(companyIds: number[] | null): Promise<any> {
     try {
       const orders = await this.orderRepository.findAll({
+        ...(companyIds && {
+          where: { delivery_company_id: { [Op.or]: [null, ...companyIds] } },
+        }),
         include: [
           {
             model: User,

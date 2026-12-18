@@ -178,9 +178,22 @@ export class ProductsService {
     data: UpdateProductsDto
   ) {
     try {
+      // The body is not whitelisted: drop what only the system may set.
+      const {
+        _id: _ignoredId,
+        pid: _pid,
+        store_id: _storeId,
+        slug: _slug,
+        orderCount: _orderCount,
+        totalReviews: _totalReviews,
+        averageRating: _averageRating,
+        createdAt: _createdAt,
+        updatedAt: _updatedAt,
+        ...changes
+      } = data as any;
       const [updated, product] = await this.ProductsRepository.update(
         {
-          ...data,
+          ...changes,
           ...(data?.name && {
             slug: this.slugify(data.name),
           }),

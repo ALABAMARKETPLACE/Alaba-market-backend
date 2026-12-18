@@ -42,7 +42,7 @@ describe("OrderController", () => {
 
     orderService.updateOrder.mockResolvedValue(expected);
 
-    await expect(controller.updateStatus(2, create)).resolves.toEqual(expected);
+    await expect(controller.updateStatus(2, create, { user: { roles: ["admin"] } })).resolves.toEqual(expected);
     expect(orderService.updateOrder).toHaveBeenCalledWith(2, create);
     expect(guestOrderService.updateGuestOrder).not.toHaveBeenCalled();
   });
@@ -54,7 +54,7 @@ describe("OrderController", () => {
     orderService.updateOrder.mockRejectedValue(new NotFoundException());
     guestOrderService.updateGuestOrder.mockResolvedValue(expected);
 
-    await expect(controller.updateStatus(2, create)).resolves.toEqual(expected);
+    await expect(controller.updateStatus(2, create, { user: { roles: ["admin"] } })).resolves.toEqual(expected);
     expect(orderService.updateOrder).toHaveBeenCalledWith(2, create);
     expect(guestOrderService.updateGuestOrder).toHaveBeenCalledWith(2, create);
   });

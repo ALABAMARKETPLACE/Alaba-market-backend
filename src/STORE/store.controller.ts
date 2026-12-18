@@ -10,6 +10,7 @@ import {
   Put,
   Query,
   UseGuards,
+  Req,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -35,6 +36,7 @@ import { UpgradeToSellerDto } from "./dto/upgradeToSeller.dto";
 import { StoreAccountDetailsDto } from "./dto/storeAccountDetails.dto";
 import { UpdateAccountDetailsDto } from "./dto/updateAccountDetails.dto";
 import { Public } from "../shared/decorator/optional.decorator";
+import { isAdmin } from "../shared/helpers/ownership";
 
 @Controller("coorporate_store")
 @ApiTags("coorporate_store")
@@ -201,9 +203,10 @@ export class StoreController {
   @ApiBearerAuth()
   update(
     @StoreId() storeId: number,
-    @Body() update: UpdateStoreDto
+    @Body() update: UpdateStoreDto,
+    @Req() req: any
   ): Promise<DataResponseDto> {
-    return this.storeService.update(update, storeId);
+    return this.storeService.update(update, storeId, isAdmin(req.user));
   }
 
   //to approve or reject a seller request for admin.
