@@ -1,9 +1,13 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { Type } from "class-transformer";
 import { IsInt, IsNotEmpty, Max, MaxLength, Min } from "class-validator";
 
 export class CreateStoreReviewDto {
   @ApiProperty()
   @IsNotEmpty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   readonly orderId: number;
 
   @ApiProperty()

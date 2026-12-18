@@ -46,7 +46,8 @@ const buildMailerOptions = async () => {
     ? process.env.MAILTRAP_PASSWORD || process.env.MAILER_PASSWORD
     : process.env.MAILER_PASSWORD;
 
-  if (!host || !user || !pass) {
+  // Microsoft 365 does not use SMTP, so missing SMTP settings are expected there.
+  if (provider !== "microsoft" && (!host || !user || !pass)) {
     logger.warn(
       `Missing SMTP credentials. Mail sending will fail. ${JSON.stringify({
         host: !!host,

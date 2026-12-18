@@ -216,11 +216,12 @@ export class ProductServiceMain extends ProductAttributes {
         attributes: this.autoCompleteAttributes,
         limit: 10,
         order: [
+          // The search text comes from anonymous visitors: always escape it.
           Sequelize.literal(
             `CASE 
-            WHEN "Products"."bar_code" = '${query}' THEN 0
-            WHEN "Products"."slug" LIKE '${this.slugify(query)}%' THEN 1 
-            WHEN "Products"."bar_code" LIKE '${query}%' THEN 2
+            WHEN "Products"."bar_code" = ${Products.sequelize.escape(query)} THEN 0
+            WHEN "Products"."slug" LIKE ${Products.sequelize.escape(`${this.slugify(query)}%`)} THEN 1 
+            WHEN "Products"."bar_code" LIKE ${Products.sequelize.escape(`${query}%`)} THEN 2
             ELSE 3 
           END`,
           ),

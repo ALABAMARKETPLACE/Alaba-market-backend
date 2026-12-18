@@ -1,10 +1,11 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, Min, Max, MaxLength } from "class-validator";
+import { IsNotEmpty, IsUUID, Min, Max, MaxLength } from "class-validator";
 import { UUID } from "crypto";
 
 export class CreateProductReviewsDto {
   @ApiProperty()
   @IsNotEmpty({ message: "Invalid Product id" })
+  @IsUUID(undefined, { message: "Invalid Product id" })
   readonly product_id: UUID;
 
   @ApiProperty()
