@@ -1,6 +1,6 @@
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
-import { Op, Sequelize } from "sequelize";
+import { Op } from "sequelize";
 import { PrintConfigerationService } from "../PRINT_CONFIGERATION/print_configeration.service";
 import { CreateProductReviewsDto } from "../PRODUCT_REVIEWS/dto/create.dto";
 import { RecommendationDto } from "../PRODUCT_SEARCH/dto/recommendation.dto";
@@ -15,26 +15,21 @@ const invalidFields = async (dto: any, body: object) =>
   (await validate(plainToInstance(dto, body) as object)).map((e) => e.property);
 
 describe("SQL injection", () => {
-  it("escapes the search suggestion text", async () => {
-    const sequelize = new Sequelize({ dialect: "postgres" });
-    (Products as any).sequelize = sequelize;
+  it("keeps the search suggestion text out of the SQL", async () => {
     const findAll = jest.spyOn(Products, "findAll").mockResolvedValue([]);
     try {
-      const context = {
-        slugify: (value: string) => value,
-        autoCompleteAttributes: ["name"],
-      };
+      const searchIndex = { search: jest.fn().mockResolvedValue({ ids: [7, 3] }) };
       await ProductServiceMain.prototype.getRecommendations.call(
-        context,
+        { searchIndex, autoCompleteAttributes: ["name"] },
         { query: ATTACK },
       );
 
+      expect(searchIndex.search).toHaveBeenCalledWith(ATTACK);
       const sql: string = (findAll.mock.calls[0][0] as any).order[0].val;
-      expect(sql).toContain("x'' OR");
-      expect(sql).not.toContain("x' OR");
+      expect(sql).toContain("ARRAY[7,3]");
+      expect(sql).not.toContain("pg_sleep");
     } finally {
       findAll.mockRestore();
-      delete (Products as any).sequelize;
     }
   });
 

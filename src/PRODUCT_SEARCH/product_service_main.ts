@@ -13,6 +13,7 @@ import { UUID } from "crypto";
 import { Op, Sequelize } from "sequelize";
 import { Products } from "../PRODUCTS/products.entity";
 import { ProductAttributes } from "./attributes";
+import { byRank, matching, ProductSearchIndex } from "./product-search-index";
 import { UserHistory } from "../USER_HISTORY/userhistory.entity";
 import { Store } from "../STORE/store.entity";
 import { RecommendationDto } from "./dto/recommendation.dto";
@@ -29,6 +30,7 @@ export class ProductServiceMain extends ProductAttributes {
     @Inject("Slugify") private readonly slugify: (slug: string) => string,
     private readonly featuredProductsService: FeaturedProductsService,
     private readonly productSearchSingle: ProductSearchServiceSingle,
+    private readonly searchIndex: ProductSearchIndex,
   ) {
     super();
   }
@@ -162,71 +164,15 @@ export class ProductServiceMain extends ProductAttributes {
     }
   }
 
-  // async getRecommendations(data: RecommendationDto) {
-  //   try {
-  //     const { lattitude, longitude, radius, query } = data;
-  //     let prodNames = await Products.findAll({
-  //       where: {
-  //         slug: { [Op.like]: `%${this.slugify(query)}%` },
-  //       },
-  //       attributes: this.autoCompleteAttributes,
-  //       limit: 10,
-  //       order: [
-  //         Sequelize.literal(
-  //           `CASE WHEN \"Products"."slug\" LIKE '${this.slugify(
-  //             query
-  //           )}%' THEN 0 ELSE 1 END`
-  //         ),
-  //         ["slug", "ASC"],
-  //       ],
-  //       include: [
-  //         {
-  //           model: Store,
-  //           required: true,
-  //           attributes: [],
-  //           where: {
-  //             ...(lattitude && longitude && radius
-  //               ? [Sequelize.literal(`HaversineDistance(?, ?, lat, long) <= ?`)]
-  //               : []),
-  //              status: "approved"
-  //           },
-  //         },
-  //       ],
-  //       replacements: [lattitude, longitude, radius],
-  //     });
-  //     return new DataResponseDto(prodNames, true, "Success");
-  //   } catch (err) {
-  //     throw new InternalServerErrorException(getErrorMessage(err));
-  //   }
-  // }
   async getRecommendations(data: RecommendationDto) {
     try {
       const { lattitude, longitude, radius, query } = data;
-      let prodNames = await Products.findAll({
-        where: {
-          [Op.or]: [
-            {
-              slug: { [Op.like]: `%${this.slugify(query)}%` },
-            },
-            {
-              bar_code: { [Op.like]: `%${query}%` },
-            },
-          ],
-        },
+      const { ids } = await this.searchIndex.search(query);
+      const prodNames = await Products.findAll({
+        where: { status: true, ...matching(ids) },
         attributes: this.autoCompleteAttributes,
         limit: 10,
-        order: [
-          // The search text comes from anonymous visitors: always escape it.
-          Sequelize.literal(
-            `CASE 
-            WHEN "Products"."bar_code" = ${Products.sequelize.escape(query)} THEN 0
-            WHEN "Products"."slug" LIKE ${Products.sequelize.escape(`${this.slugify(query)}%`)} THEN 1 
-            WHEN "Products"."bar_code" LIKE ${Products.sequelize.escape(`${query}%`)} THEN 2
-            ELSE 3 
-          END`,
-          ),
-          ["slug", "ASC"],
-        ],
+        order: [byRank(ids)],
         include: [
           {
             model: Store,
