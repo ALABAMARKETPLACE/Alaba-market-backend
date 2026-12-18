@@ -47,7 +47,10 @@ export class PrintConfigerationService {
           ...queryOptions.where,
           [Op.or]: [
             { printType: { [Op.like]: `%${search}%` } },
-            Sequelize.literal(`CAST("printColor" AS TEXT) ILIKE '%${search}%'`)
+            Sequelize.where(
+              Sequelize.cast(Sequelize.col("printColor"), "TEXT"),
+              { [Op.iLike]: `%${search}%` }
+            )
           ]
         };
       }

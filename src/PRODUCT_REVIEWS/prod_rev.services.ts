@@ -12,7 +12,6 @@ import { PageOptionsDtoReview } from "./dto/pageOptionReview.dto";
 import { getErrorMessage } from "../shared/helpers/errormessage";
 import { Sequelize } from "sequelize";
 import { User } from "../USERS/user.entity";
-import { escape } from "querystring";
 import { Products } from "../PRODUCTS/products.entity";
 @Injectable()
 export class ProductReviewsService {
@@ -69,9 +68,9 @@ export class ProductReviewsService {
     try {
       const newReview = await this.ProductReviewsRepository.create({
         product_id: Sequelize.literal(
-          `(SELECT "_id" FROM "PRODUCTS" WHERE "pid" = '${escape(
-            create.product_id
-          )}')`
+          `(SELECT "_id" FROM "PRODUCTS" WHERE "pid" = ${Products.sequelize.escape(
+            String(create.product_id)
+          )})`
         ),
         user_id: UserId,
         message: create.message,
