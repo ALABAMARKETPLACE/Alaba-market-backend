@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, WhereOptions } from "sequelize";
 import { Category } from "../CATEGORY/category.entity";
 import { Products } from "../PRODUCTS/products.entity";
 import { createStructuredLogger } from "../shared/logger/structured-logger";
@@ -20,7 +20,9 @@ export const byRank = (ids: number[]) =>
   );
 
 /** Condition limiting a query to the matched products. */
-export const matching = (ids: number[]) => ({ _id: { [Op.in]: ids } });
+export const matching = (ids: number[]): WhereOptions => ({
+  _id: { [Op.in]: ids },
+});
 
 @Injectable()
 export class ProductSearchIndex {
